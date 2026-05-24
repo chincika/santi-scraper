@@ -20,7 +20,8 @@ import time
 from datetime import datetime, timezone
 
 # Windows 终端强制 UTF-8
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if sys.platform == 'win32':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 from config import (
     BATCH_SIZE, DATA_DIR, PAGES_DIR, MEDIA_DIR, MD_DIR, STATE_DB,

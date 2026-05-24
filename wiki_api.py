@@ -7,12 +7,19 @@ import json
 import sys
 import time
 import urllib.parse
-import urllib.request
+import requests
+from config import API, WIKI_BASE, BATCH_SIZE, REQUEST_DELAY, MAX_RETRIES, TIMEOUT, USER_AGENT
 
 # Windows 终端强制 UTF-8
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if sys.platform == 'win32':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-from config import API, WIKI_BASE, BATCH_SIZE, REQUEST_DELAY, MAX_RETRIES, TIMEOUT, USER_AGENT
+SESSION = requests.Session()
+SESSION.headers.update({
+    "User-Agent": USER_AGENT,
+    "Accept": "application/json",
+    "Accept-Language": "zh-CN,zh;q=0.9",
+})
 
 
 def _api_get(params: dict) -> dict:
@@ -22,13 +29,9 @@ def _api_get(params: dict) -> dict:
 
     for attempt in range(MAX_RETRIES):
         try:
-            req = urllib.request.Request(url, headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/json",
-                "Accept-Language": "zh-CN,zh;q=0.9",
-            })
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+            resp = SESSION.get(url, timeout=TIMEOUT)
+            resp.raise_for_status()
+            return resp.json()
         except Exception as e:
             if attempt < MAX_RETRIES - 1:
                 wait = (attempt + 1) * 2

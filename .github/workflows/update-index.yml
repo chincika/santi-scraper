@@ -33,6 +33,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
       - name: 运行爬虫
         run: |
           MODE="${{ github.event.inputs.mode || 'auto' }}"
