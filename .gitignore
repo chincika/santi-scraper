@@ -14,3 +14,7 @@ data/md/
 # OS
 .DS_Store
 Thumbs.db
+
+# Windows 系统缓存
+%SystemDrive%/
+Caches/

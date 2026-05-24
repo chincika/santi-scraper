@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三体Wiki · 离线镜像</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-dim: #1f6feb33;
+    --red: #ff7b72;
+    --green: #7ee787;
+    --purple: #d2a8ff;
+    --orange: #ffa657;
+    --cyan: #79c0ff;
+    --sidebar-w: 320px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  /* sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sidebar-header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .sidebar-header .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .search-box {
+    margin-top: 12px;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .search-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .stats {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+  .page-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .page-list::-webkit-scrollbar { width: 6px; }
+  .page-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .page-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 16px;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s;
+    border-left: 3px solid transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: inherit;
+  }
+  .page-item:hover { background: #1c2128; }
+  .page-item.active {
+    background: #1c2128;
+    border-left-color: var(--accent);
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .page-item .type-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-left: 8px;
+    vertical-align: 1px;
+    opacity: .8;
+  }
+  .empty-state {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  /* main */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .main-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .main-header h2 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .main-header .meta-row {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .main-header .meta-row a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .main-header .meta-row a:hover { text-decoration: underline; }
+  .back-btn {
+    display: none;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    line-height: 1.8;
+  }
+  .content::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    text-align: center;
+    gap: 8px;
+  }
+  .welcome .icon { font-size: 48px; opacity: .3; }
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    gap: 8px;
+  }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Wikitext rendered */
+  .wiki-content h2 { font-size: 1.5em; margin: 1.2em 0 .6em; padding-bottom: .3em; border-bottom: 1px solid var(--border); color: var(--accent); }
+  .wiki-content h3 { font-size: 1.25em; margin: 1em 0 .5em; color: var(--purple); }
+  .wiki-content h4 { font-size: 1.1em; margin: .8em 0 .4em; color: var(--orange); }
+  .wiki-content p { margin: .8em 0; }
+  .wiki-content strong { color: var(--green); }
+  .wiki-content em { color: var(--cyan); font-style: italic; }
+  .wiki-content a { color: var(--accent); text-decoration: none; }
+  .wiki-content a:hover { text-decoration: underline; }
+  .wiki-content ul, .wiki-content ol { padding-left: 1.5em; margin: .5em 0; }
+  .wiki-content li { margin: .2em 0; }
+  .wiki-content blockquote {
+    margin: 1em 0;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .wiki-content .quote-source {
+    display: block;
+    text-align: right;
+    font-size: .85em;
+    color: var(--text-muted);
+    margin-top: .4em;
+  }
+  .wiki-content .cat-tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    margin: 2px 4px 2px 0;
+    background: #1c2128;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+  }
+  .wiki-content hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+  /* mobile */
+  @media (max-width: 768px) {
+    .sidebar { min-width: 100%; }
+    .sidebar.hidden-mobile { display: none; }
+    .main-header .back-btn { display: inline-block; }
+    .content { padding: 16px; }
+    .wiki-content h2 { font-size: 1.3em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>三体Wiki</h1>
+    <div class="subtitle">离线镜像 · <span id="pageCount">加载中...</span></div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索词条..." autocomplete="off">
+    </div>
+    <div class="stats" id="searchStats"></div>
+  </div>
+  <div class="page-list" id="pageList">
+    <div class="empty-state">加载索引中...</div>
+  </div>
+</div>
+
+<div class="main" id="main">
+  <div class="main-header">
+    <div>
+      <h2 id="mainTitle">三体Wiki · 离线镜像</h2>
+      <div class="meta-row" id="metaRow"></div>
+    </div>
+    <button class="back-btn" id="backBtn" onclick="showSidebar()">← 列表</button>
+  </div>
+  <div class="content" id="contentArea">
+    <div class="welcome" id="welcomeMsg">
+      <div class="icon">📖</div>
+      <div>选择一个词条开始阅读</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Wikitext → HTML 渲染 ────────────────────────────────────
+
+const ENTITY_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ENTITY_MAP[c]); }
+
+function renderWiki(wikitext, title) {
+  if (!wikitext) return '<p class="wiki-empty">（无内容）</p>';
+
+  let text = wikitext;
+
+  // 收集分类标签
+  const categories = [];
+  text = text.replace(/\[\[(?:Category|分类):([^\]]+)\]\]/gi, (_, cat) => {
+    categories.push(cat.trim());
+    return '';
+  });
+
+  // Quote 模板 {{quote|text|source}}
+  text = text.replace(/\{\{quote\|([^|]+)\|([^}]+)\}\}/g, (_, q, src) =>
+    `<blockquote>${esc(q.trim())}<span class="quote-source">—— ${esc(src.trim())}</span></blockquote>`
+  );
+  text = text.replace(/\{\{quote\|([^}]+)\}\}/g, (_, q) =>
+    `<blockquote>${esc(q.trim())}</blockquote>`
+  );
+
+  // 其他模板 {{...}} -> 移除或保留关键部分
+  text = text.replace(/\{\{PAGENAME\}\}/gi, esc(title));
+  // 简单的 infobox 模板移除
+  text = text.replace(/\{\{[^}]+\}\}/g, '');
+
+  // 内部链接 [[Page]] / [[Page|text]]
+  text = text.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (_, page, label) =>
+    `<a href="https://santi.huijiwiki.com/wiki/${encodeURIComponent(page.trim())}" target="_blank" rel="noopener">${esc(label.trim())}</a>`
+  );
+  text = text.replace(/\[\[([^\]]+)\]\]/g, (_, page) =>
+    `<a href="https://santi.huijiwiki.com/wiki/${encodeURIComponent(page.trim())}" target="_blank" rel="noopener">${esc(page.trim())}</a>`
+  );
+
+  // 外部链接 [url text]
+  text = text.replace(/\[(https?:\/\/[^\s\]]+)\s+([^\]]+)\]/g, (_, url, label) =>
+    `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`
+  );
+
+  // 粗体/斜体
+  text = text.replace(/'''''(.+?)'''''/g, '<strong><em>$1</em></strong>');
+  text = text.replace(/'''(.+?)'''/g, '<strong>$1</strong>');
+  text = text.replace(/''(.+?)''/g, '<em>$1</em>');
+
+  // 标题 (在段落分割之前处理)
+  text = text.replace(/^====(.+?)====$/gm, '<h4>$1</h4>');
+  text = text.replace(/^===(.+?)===$/gm, '<h3>$1</h3>');
+  text = text.replace(/^==(.+?)==$/gm, '<h2>$1</h2>');
+
+  // 无序列表
+  text = text.replace(/^\*+\s*(.+)$/gm, '<li>$1</li>');
+  text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+
+  // 有序列表
+  text = text.replace(/^#+\s*(.+)$/gm, '<li>$1</li>');
+  // 简化：将连续 li 包装
+
+  // 水平线
+  text = text.replace(/^----+$/gm, '<hr>');
+
+  // 段落：连续空行分隔
+  const lines = text.split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line) { out.push(''); continue; }
+    // 跳过已经是 HTML 标签的行
+    if (/^<\/?(h[2-4]|ul|ol|li|blockquote|hr|div)/.test(line)) {
+      out.push(line);
+    } else {
+      out.push(line);
+    }
+  }
+
+  // 合并 → 段落化
+  let html = out.join('\n');
+  // 将非 HTML 行包装为 <p>
+  html = html.replace(/(?:^|\n\n)((?!(?:<h[2-4]>|<\/?ul|<\/?ol|<li|<blockquote|<hr))[^\n]+)/g, '\n<p>$1</p>');
+  // 清理多余空行
+  html = html.replace(/\n{3,}/g, '\n\n');
+
+  // 追加分类标签
+  if (categories.length) {
+    html += '\n<div style="margin-top:2em;padding-top:1em;border-top:1px solid var(--border)">';
+    html += '<span style="font-size:12px;color:var(--text-muted)">分类：</span>';
+    html += categories.map(c => `<span class="cat-tag">${esc(c)}</span>`).join('');
+    html += '</div>';
+  }
+
+  return html;
+}
+
+// ─── 前端逻辑 ────────────────────────────────────────────────
+
+let allPages = [];
+let currentPageId = null;
+let cachedContent = {};
+
+const pageListEl = document.getElementById('pageList');
+const contentArea = document.getElementById('contentArea');
+const mainTitle = document.getElementById('mainTitle');
+const metaRow = document.getElementById('metaRow');
+const searchInput = document.getElementById('searchInput');
+const searchStats = document.getElementById('searchStats');
+const pageCount = document.getElementById('pageCount');
+const welcomeMsg = document.getElementById('welcomeMsg');
+
+async function loadIndex() {
+  try {
+    const resp = await fetch('data/index.json');
+    const data = await resp.json();
+    allPages = data.items || [];
+    pageCount.textContent = `${allPages.length} 个词条`;
+    renderPageList(allPages);
+  } catch (e) {
+    pageListEl.innerHTML = '<div class="empty-state">加载索引失败<br><small>请先运行 scraper.py 生成数据</small></div>';
+    pageCount.textContent = '加载失败';
+  }
+}
+
+function renderPageList(pages) {
+  if (!pages.length) {
+    pageListEl.innerHTML = '<div class="empty-state">无匹配词条</div>';
+    return;
+  }
+  const html = pages.map(p => {
+    const active = p.pageid === currentPageId ? ' active' : '';
+    return `<button class="page-item${active}" data-id="${p.pageid}" onclick="loadPage(${p.pageid})">${esc(p.title)}</button>`;
+  }).join('');
+  pageListEl.innerHTML = html;
+}
+
+function filterPages(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) {
+    renderPageList(allPages);
+    searchStats.textContent = '';
+    return;
+  }
+  const filtered = allPages.filter(p => p.title.toLowerCase().includes(q));
+  renderPageList(filtered);
+  searchStats.textContent = `${filtered.length} / ${allPages.length} 个词条`;
+}
+
+searchInput.addEventListener('input', () => filterPages(searchInput.value));
+
+async function loadPage(pageid) {
+  currentPageId = pageid;
+
+  // 更新列表高亮
+  document.querySelectorAll('.page-item').forEach(el => {
+    el.classList.toggle('active', +el.dataset.id === pageid);
+  });
+
+  // 移动端切回主视图
+  if (window.innerWidth <= 768) {
+    hideSidebar();
+  }
+
+  welcomeMsg.style.display = 'none';
+
+  // 缓存检查
+  if (cachedContent[pageid]) {
+    showPage(cachedContent[pageid]);
+    return;
+  }
+
+  contentArea.innerHTML = '<div class="loading"><div class="spinner"></div>加载中...</div>';
+  mainTitle.textContent = '加载中...';
+  metaRow.innerHTML = '';
+
+  try {
+    const resp = await fetch(`data/pages/${pageid}.json`);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    cachedContent[pageid] = data;
+    showPage(data);
+  } catch (e) {
+    contentArea.innerHTML = `<div class="welcome"><div>⚠️</div><div>加载失败: ${esc(e.message)}</div></div>`;
+    mainTitle.textContent = '加载失败';
+  }
+}
+
+function showPage(data) {
+  mainTitle.textContent = data.title;
+  const cats = (data.categories || []).map(c => esc(c)).join(', ') || '无';
+  const updated = data.timestamp ? new Date(data.timestamp).toLocaleString('zh-CN') : '-';
+  metaRow.innerHTML = `
+    <span>📂 ${cats}</span>
+    <span>🕐 ${updated}</span>
+    <a href="${esc(data.url)}" target="_blank" rel="noopener">🔗 源页面</a>
+  `;
+
+  const html = renderWiki(data.wikitext, data.title);
+  contentArea.innerHTML = `<div class="wiki-content">${html}</div>`;
+  // 滚动到顶部
+  contentArea.scrollTop = 0;
+}
+
+function hideSidebar() {
+  document.getElementById('sidebar').classList.add('hidden-mobile');
+}
+function showSidebar() {
+  document.getElementById('sidebar').classList.remove('hidden-mobile');
+}
+
+// 初始加载
+loadIndex();
+</script>
+</body>
+</html>

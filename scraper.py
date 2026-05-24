@@ -289,18 +289,39 @@ def export_markdown(conn):
 # ─── 索引生成 ──────────────────────────────────────────────────────
 
 def generate_index(conn):
-    """生成全局索引 JSON"""
-    rows = conn.execute("SELECT pageid, title FROM pages ORDER BY title").fetchall()
+    """生成全局索引 JSON（优先扫描 pages 目录，回退到 state.db）"""
+    items = []
+
+    # 首选：扫描 data/pages/ 目录的所有 JSON 文件
+    pages_dir = os.path.join(DATA_DIR, "pages")
+    if os.path.isdir(pages_dir):
+        for fname in os.listdir(pages_dir):
+            if fname.endswith(".json"):
+                fpath = os.path.join(pages_dir, fname)
+                try:
+                    with open(fpath, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    items.append({"pageid": data["pageid"], "title": data["title"]})
+                except Exception:
+                    pass
+
+    # 回退：用 state.db
+    if not items and conn:
+        rows = conn.execute("SELECT pageid, title FROM pages ORDER BY title").fetchall()
+        items = [{"pageid": r[0], "title": r[1]} for r in rows]
+
+    items.sort(key=lambda x: x["title"])
+
     index = {
         "generated": datetime.now(timezone.utc).isoformat(),
-        "total": len(rows),
+        "total": len(items),
         "source": WIKI_BASE,
-        "items": [{"pageid": r[0], "title": r[1]} for r in rows],
+        "items": items,
     }
     filepath = os.path.join(DATA_DIR, "index.json")
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
-    print(f"[*] 索引已生成: {filepath} ({len(rows)} 条)")
+    print(f"[*] 索引已生成: {filepath} ({len(items)} 条)")
 
 
 # ─── 入口 ──────────────────────────────────────────────────────────
