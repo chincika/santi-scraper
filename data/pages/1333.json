@@ -1,0 +1,11 @@
+{
+  "pageid": 1333,
+  "title": "Manifest:Ihover.css/doc",
+  "displaytitle": "Manifest:Ihover.css/doc",
+  "wikitext": "ihover是一套hover效果的预设样式库。关于使用方法可以前往ihover的git页面查阅\n==注意==\n*由于MediaWiki解析器不允许直接输入a标签，因此通过a标签生效的ihover效果代码需要通过[[h:help:html模板|HTML模板]]来书写，以确保代码能够生效。这需要编辑者具有[[h:help:开发者|开发者权限]]\n\n\n==demo==\n{{#html:Ihoverdemo}}\n\n==参考==\n以上仅是两个最简单的demo,更多酷炫效果请参考ihover原网的案例(见下)\n*源链接地址:[http://gudh.github.io/ihover/dist/index.html  iHover.css @Github]（有效果预览）\n*代码库地址：[https://github.com/gudh/ihover github代码库]",
+  "revision_id": 7041,
+  "timestamp": "2023-02-05T18:25:22Z",
+  "categories": [],
+  "url": "https://santi.huijiwiki.com/wiki/Manifest:Ihover.css/doc",
+  "length": 670
+}

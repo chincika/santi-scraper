@@ -1,0 +1,11 @@
+{
+  "pageid": 1329,
+  "title": "Manifest:Ihover.css",
+  "displaytitle": "Manifest:Ihover.css",
+  "wikitext": "{\"name\":\"ihover样式库\",\"description\":\"朝思暮想的悬浮样式库又回来了,let's hover!\",\"license\":\"MIT\",\"version\":\"0.0.0\",\"author\":[\"User:SerGawen\"],\"page\":{\"Gadget:Ihover.css\":\"*\",\"Gadget definition:Ihover.css\":\"*\",\"Manifest:Ihover.css\":\"*\",\"Html:Ihoverdemo\":\"*\",\"Manifest:Ihover.css/doc\":\"*\"},\"map\":{},\"manifest_version\":1,\"release_date\":\"2017/05/23\"}",
+  "revision_id": 7037,
+  "timestamp": "2023-02-05T18:25:22Z",
+  "categories": [],
+  "url": "https://santi.huijiwiki.com/wiki/Manifest:Ihover.css",
+  "length": 363
+}
