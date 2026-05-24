@@ -7,19 +7,20 @@ import json
 import sys
 import time
 import urllib.parse
-import requests
+import cloudscraper
 from config import API, WIKI_BASE, BATCH_SIZE, REQUEST_DELAY, MAX_RETRIES, TIMEOUT, USER_AGENT
 
 # Windows 终端强制 UTF-8
 if sys.platform == 'win32':
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-SESSION = requests.Session()
-SESSION.headers.update({
-    "User-Agent": USER_AGENT,
-    "Accept": "application/json",
-    "Accept-Language": "zh-CN,zh;q=0.9",
-})
+scraper_session = cloudscraper.create_scraper(
+    browser={
+        'browser': 'chrome',
+        'platform': 'windows',
+        'mobile': False,
+    }
+)
 
 
 def _api_get(params: dict) -> dict:
@@ -29,7 +30,7 @@ def _api_get(params: dict) -> dict:
 
     for attempt in range(MAX_RETRIES):
         try:
-            resp = SESSION.get(url, timeout=TIMEOUT)
+            resp = scraper_session.get(url, timeout=TIMEOUT)
             resp.raise_for_status()
             return resp.json()
         except Exception as e:
@@ -131,7 +132,6 @@ def fetch_pages_batch(pageids: list[int]) -> dict[int, dict]:
 def fetch_page_html(pageids: list[int]) -> dict[int, str]:
     """
     批量获取页面的 HTML 渲染版本（通过 parse API）。
-    注意：parse API 不支持批量，逐个获取。
     """
     result = {}
     for pid in pageids:
