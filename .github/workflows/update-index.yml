@@ -1,0 +1,72 @@
+name: 每日爬取更新
+
+on:
+  schedule:
+    # 北京时间每天 0:00 (UTC 16:00)
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行模式'
+        required: true
+        type: choice
+        default: 'auto'
+        options:
+          - auto
+          - full
+          - incremental
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 运行爬虫
+        run: |
+          MODE="${{ github.event.inputs.mode || 'auto' }}"
+
+          if [ "$MODE" = "auto" ]; then
+            if [ -f data/state.db ]; then
+              echo "[*] 检测到已有状态，执行增量更新"
+              python scraper.py --incremental
+            else
+              echo "[*] 首次运行，执行全量爬取"
+              python scraper.py --full
+            fi
+          elif [ "$MODE" = "full" ]; then
+            echo "[*] 手动触发全量爬取"
+            python scraper.py --full
+          else
+            echo "[*] 手动触发增量更新"
+            python scraper.py --incremental
+          fi
+
+      - name: 提交更新
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # 拉取远程最新（防止推送冲突）
+          git pull --rebase origin master
+
+          git add data/pages/ data/index.json data/state.db
+
+          if git diff --staged --quiet; then
+            echo "[*] 无变化，跳过提交"
+          else
+            git commit -m "chore: 每日自动同步 ($(date -u +%Y-%m-%d))"
+            git push
+            echo "[+] 数据已更新并推送"
+          fi
